@@ -79,6 +79,13 @@ art/               생성 도구(gen_many.sh · post.bat · prompts.txt)와 후�
 docs/              기획서(design/) · 설계 결정 기록(adr/) · 기둥(pillars.md) — 새 게임 · 모드는 여기부터
 ```
 
+큰 파일은 **물려받는 층**으로 나눴다(11-29 — 글자 그대로 옮기기만 함). 아래 층은 위 층의 함수 · 변수를 못 쓴다(쓰면 컴파일 오류). 새 함수는 주제가 맞는 층에 둔다.
+
+- 스카이 그림: `art_pics`(그림 읽기 · 부품) → `art_shots`(탄 · 이펙트 · 봄) → `art_boss` → `art_land`(배경 · 지형 · 지상 유닛) → `art.gd`(SaArt)
+- 월드 러너: `main_layout`(배치 · 트윈 · 단추 · 루프) → `main_turn`(진행 · 주사위 · 이동 · 돈 · 칸 처리) → `main_draw` → `main.gd`(시작 · 입력)
+- 젤리팝: `main_layout` → `main_draw` → `main_flow`(한 수의 단계) → `main.gd`(매 프레임 · 입력)
+- 강호일생 화면: `main_layout`(자리) → `main_draw` → `main.gd`(흐름 · 입력 · 도감 창). 계산(`life.gd`)은 주제끼리 서로 불러서 나누지 않았다(안의 구역 제목으로 찾는다)
+
 ### 허브
 
 - **허브는 앱이 꺼질 때까지 살아 있고 게임 화면만 갈아 끼웁니다.** `change_scene` 으로 장면을 통째로

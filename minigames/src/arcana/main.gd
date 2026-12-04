@@ -71,7 +71,12 @@ var _lay_top: Node2D
 var _skey := 0
 
 
+func _exit_tree() -> void:
+	Hub.set_full_canvas(false)
+
+
 func _ready() -> void:
+	Hub.set_full_canvas(true)   # 높이 720 을 전제로 한 배치 — 폰에서도 720 기준(Hub.full_canvas)
 	_lay_under = Node2D.new()
 	_lay_under.z_index = -1
 	add_child(_lay_under)

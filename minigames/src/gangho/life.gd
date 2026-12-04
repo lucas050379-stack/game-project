@@ -371,7 +371,7 @@ func _body() -> void:
 		var base_inc := int(GhD.JOBS[job].inc) if job != "" and GhD.JOBS.has(job) else int(inc.get(cls, 2))
 		# 직업 단이 벌이를 곱한다(무림인이 집안의 일을 안 할 때는 집안 벌이만 그대로)
 		# 해마다 벌이가 출렁인다 — 같은 일을 해도 좋은 해 · 나쁜 해가 있다
-		gold += int(base_inc * (work_mul() if not martial or job != "" or flags.has("quit") else 1.0) * rng.randf_range(0.55, 1.45))
+		gold += int(base_inc * job_stat_mul() * (work_mul() if not martial or job != "" or flags.has("quit") else 1.0) * rng.randf_range(0.55, 1.45))
 		if office > 0:
 			gold += office * 25
 		if side == "표국":
@@ -712,7 +712,16 @@ func choose(i: int) -> void:
 		var p: Array = c.p
 		var st := String(p[0])
 		var dev := (_stat(st) - 50) * 0.006 if st in ["gol", "wis", "cha", "dex", "wit"] else (_stat(st) - 5) * 0.06
-		var chance := clampf(float(p[1]) + dev, 0.05, 0.95)
+		# 내 직업의 사건이면 그 직업 능력치만큼 더(±0.15, 12-04 사용자: 능력치에 따라 수입 · 사건 성공률이 늘어야) — 사건이 같은 능력치를 이미 쓰면 겹치지 않게 뺌
+		var jb := 0.0
+		if job != "" and (ev.get("job", []) as Array).has(job) and GhD.JOB_RANKS.has(job):
+			var js: Array = job_stats().filter(func(x): return x != st)
+			if not js.is_empty():
+				var jv := 0.0
+				for x in js:
+					jv += _stat100(x) / js.size()
+				jb = 0.3 * (clampf(jv, 0.0, 100.0) / 100.0 - 0.5)   # ±0.15
+		var chance := clampf(float(p[1]) + dev + jb, 0.05, 0.95)
 		if rng.randf() >= chance:
 			_log(fmt(String(c.get("ftxt", ""))))
 			_fx(c.get("ffx", {}))
@@ -3166,8 +3175,8 @@ func _economy_year() -> void:
 		_log("%s%s 망했다. 빚잔치를 하고 문을 닫았다." % [bb.name, josa(String(bb.name), "이")], "big")
 		_big("%s 파산" % bb.name)
 		_moment("gh_m_ruin", "파산", "%s%s 망했다. 쌓아 온 것이 하루아침에 무너졌다." % [bb.name, josa(String(bb.name), "이")])
-	if job == "gambler":
-		gold = maxi(0, gold + rng.randi_range(-60, 80))
+	if job == "gambler":   # 운(1~10) · 손재주(1~100)가 높으면 평균 +60 안팎, 낮으면 손해(12-04 사용자: 도박사는 운 + 손재주)
+		gold = maxi(0, gold + int((luck - 5) * 9.0 + (dex - 50) * 0.5 + rng.randf_range(-70.0, 70.0)))
 	if biz_profit > 0:
 		fame += 1
 
@@ -3242,6 +3251,30 @@ func work_title() -> String:
 func work_max() -> int:
 	var k := work_key()
 	return 0 if k == "" else (GhD.JOB_RANKS[k].ranks as Array).size() - 1
+
+
+## 직업 능력치 배수(12-04 사용자) — 그 직업의 능력치들(job_stats) 평균이 50 이면 1, 100 이면 1.5, 0 이면 0.5(0.7~1.3 은 사건 운에 묻혀 40개 중 8개가 거꾸로였음). 운은 1~10 이라 ×10.
+## 해마다 벌이(_year)와 그 직업 사건의 성공률(choose)에 쓴다. 직업이 없으면 1.
+func job_stat_mul() -> float:
+	if job == "" or not GhD.JOB_RANKS.has(job):
+		return 1.0
+	var v := 0.0
+	var ss := job_stats()
+	for x in ss:
+		v += _stat100(x) / ss.size()
+	return 0.5 + 1.0 * clampf(v, 0.0, 100.0) / 100.0
+
+
+## 그 직업이 쓰는 능력치 — 첫째(JOB_RANKS.stat) + 둘째 · 셋째(JOB_STAT_MORE)
+func job_stats() -> Array:
+	if job == "" or not GhD.JOB_RANKS.has(job):
+		return []
+	return [String(GhD.JOB_RANKS[job].stat)] + (GhD.JOB_STAT_MORE.get(job, []) as Array)
+
+
+## 능력치를 0~100 으로(운은 1~10 이라 ×10)
+func _stat100(s: String) -> float:
+	return float(_stat(s)) * (10.0 if s == "luck" else 1.0)
 
 
 func work_mul() -> float:
@@ -3631,7 +3664,7 @@ func living_cost() -> int:
 	var t := living_tier()
 	var L: Array = LIVING[t]
 	# 문파 사람은 내 몫이 0 — 문파가 먹이고 재운다(사용자 결정 11-08). 녹봉은 낮은 그대로, 식솔 몫만 나간다. 절은 반.
-	var own := 0.0 if in_sect() else (0.5 if flags.has("monk") else 1.0)
+	var own := 0.0 if in_sect() or flags.has("monk") or job == "monk" else 1.0
 	return int(float(L[1]) * (0.6 * own + 0.4 * (mouths() - 1 + own)) + gold * float(L[2]))
 
 
@@ -3686,7 +3719,7 @@ func _living_year() -> void:
 	# 돈이 모자라면 먼저 허리띠를 졸라맨다 — 가장 소박한 살림(LIVING 첫 칸)까지 줄이고, 그것도 못 대면 그때 굶는다.
 	# 한 냥만 모자라도 "가난한 해" 로 세던 시절 가난한 해가 다섯 해 넘은 사람이 40% 였다.
 	# 문파 사람은 내 몫이 0 — 문파가 먹이고 재운다(사용자 결정 11-08). 녹봉은 낮은 그대로, 식솔 몫만 나간다. 절은 반.
-	var own := 0.0 if in_sect() else (0.5 if flags.has("monk") else 1.0)
+	var own := 0.0 if in_sect() or flags.has("monk") or job == "monk" else 1.0
 	var least := int(float(LIVING[0][1]) * (0.6 * own + 0.4 * (mouths() - 1 + own)))
 	if gold >= least:
 		gold = 0 if gold - least < 0 else gold - maxi(least, gold / 2)
@@ -3781,7 +3814,7 @@ func _cult_heir_events() -> void:
 			_offer({id = "cult_rival", txt = "이복형제들이 소교주 자리를 노려 장로들과 손을 잡았다.",
 					ch = [{l = "먼저 친다", p = ["gol", 0.5], txt = "밤사이 이복형제의 무리를 쓸어 버렸다. 아무도 다시 고개를 들지 못했다.", fx = {good = -15, fame = 10},
 							ftxt = "역습을 당해 크게 다쳤다. 겨우 자리를 지켰다.", ffx = {hp = -25, do = "risk:0.15:암살"}, g = -1},
-						{l = "장로들을 회유한다", p = ["wis", 0.45], txt = "장로들이 등을 돌리지 않았다. 형제들의 음모는 흐지부지되었다.", fx = {fame = 5},
+						{l = "장로들을 회유한다", p = ["cha", 0.45], txt = "장로들이 등을 돌리지 않았다. 형제들의 음모는 흐지부지되었다.", fx = {fame = 5},
 							ftxt = "회유가 먹히지 않았다. 독이 든 술잔을 받았다.", ffx = {hp = -20, do = "risk:0.2:독"}, g = 1}]})
 			return
 		if age >= 18 and age <= 50 and rng.randf() < 0.07:

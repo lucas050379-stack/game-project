@@ -455,12 +455,12 @@ const COURSES := [
 ## 직업 — 배움으로 바꾼다. inc = 해마다 버는 돈(집안 벌이 대신), mul = 진로 배수, flavor = 아무 일 없던 해의 글.
 const JOBS := {
 	"doctor": {name = "의원", inc = 20, mul = {}, flavor = ["환자들의 맥을 짚으며 하루를 보냈다.", "약재를 말리고 썰었다.", "왕진을 다녔다."]},
-	"smith": {name = "대장장이", inc = 12, mul = {}, flavor = ["풀무질로 하루를 열었다.", "농기구를 벼렸다.", "칼 한 자루를 오래 두드렸다."]},
+	"smith": {name = "대장장이", inc = 16, mul = {}, flavor = ["풀무질로 하루를 열었다.", "농기구를 벼렸다.", "칼 한 자루를 오래 두드렸다."]},
 	"officer": {name = "무관", inc = 35, mul = {danger = 1.2}, flavor = ["병사들을 조련했다.", "성벽을 순찰했다."]},
 	"herbalist": {name = "약초꾼", inc = 8, mul = {luck = 1.3}, flavor = ["산을 타며 약초를 캤다.", "캔 약초를 약방에 넘겼다."]},
 	"diviner": {name = "점쟁이", inc = 10, mul = {meet = 1.2}, flavor = ["저잣거리에서 점괘를 봐 주었다.", "관상을 보러 온 손님이 끊이지 않았다."]},
 	"painter": {name = "화공", inc = 10, mul = {}, flavor = ["산수화 한 폭을 그렸다.", "먹을 갈며 하루를 보냈다."]},
-	"monk": {name = "승려", inc = 0, mul = {luck = 1.1}, flavor = ["새벽 예불을 올렸다.", "마당을 쓸고 경을 읽었다."]},
+	"monk": {name = "승려", inc = 4, mul = {luck = 1.1}, flavor = ["새벽 예불을 올렸다.", "마당을 쓸고 경을 읽었다."]},
 	"laborer": {name = "일꾼", inc = 6, mul = {}, flavor = ["남의 집 일을 거들고 품삯을 받았다.", "짐을 져 나르며 하루를 보냈다."]},
 	"teacher": {name = "훈장", inc = 14, mul = {civil = 1.3}, flavor = ["서당 아이들에게 천자문을 가르쳤다.", "회초리를 들었다 놓았다."]},
 	"constable": {name = "포졸", inc = 12, mul = {danger = 1.2}, flavor = ["저잣거리를 순찰했다.", "좀도둑을 잡았다."]},
@@ -695,6 +695,17 @@ const JOB_FAMILY := [
 ]
 ## 문파의 기본 녹봉(단마다 이만큼 더). 문파에 들면 다른 직업을 못 가지므로 낮은 경지의 제자도 먹고살 몫이다.
 const SECT_BASE_PAY := 5
+
+## 직업의 둘째 · 셋째 능력치(12-04 사용자 결정 표) — 벌이 배수 · 직업 사건 성공률에 첫째(JOB_RANKS.stat)와 똑같이 섞임. 단 오르기는 첫째만.
+## 없는 직업(일꾼 · 포졸 · 낭인 · 표사 · 사공 · 보표 · 순찰 · 수적 · 점소이 · 동창 번자 · 숙수 · 승려)은 하나로 충분하다고 봄.
+const JOB_STAT_MORE := {
+	"assassin": ["dex", "luck"], "gisaeng": ["dex", "wit"], "alchemist": ["luck", "dex"], "herbalist": ["wis", "gol"],
+	"diviner": ["wit", "cha"], "bounty": ["wit", "luck"],
+	"doctor": ["dex"], "smith": ["gol"], "painter": ["wis"], "mechanist": ["wis"], "poisoner": ["wis"], "gambler": ["dex"],
+	"graverobber": ["dex"], "musician": ["dex"], "officer": ["wis"], "instructor": ["wis"], "pokwae": ["wit"], "geumui": ["wit"],
+	"teacher": ["cha"], "munsa": ["cha"], "strategist": ["wit"], "taoist": ["luck"], "interpreter": ["wis"], "factor": ["cha"],
+	"informant": ["cha"], "gibang": ["cha"], "innkeeper": ["wit"], "storyteller": ["wit"],
+}
 
 const JOB_RANKS := {
 	"doctor": {stat = "wis", ranks = ["견습의", "의원", "명의", "신의", "어의"]},

@@ -210,6 +210,8 @@ static func _str(ci: CanvasItem, f: Font, pos: Vector2, s: String, size: float, 
 ## 처음 화면 오른쪽 메뉴 줄의 j 번째 단추 자리 — 모든 게임 같은 크기 · 간격.
 static func menu_rect(vs: Vector2, j: int) -> Rect2:
 	if vs.x > vs.y:
+		if vs.y < 700.0:   # 폰 기준 캔버스(짧은 변 560, 12-04) — 메뉴 넷이 오른쪽 아래 시작 단추와 겹치지 않게 위로 · 촘촘히
+			return Rect2(vs.x * 0.72 - 170, 148 + j * 70.0, 340, 58)
 		return Rect2(vs.x * 0.72 - 170, 200 + j * 84.0, 340, 66)
 	return Rect2(vs.x * 0.5 - 170, vs.y * 0.55 + j * 84.0, 340, 66)
 

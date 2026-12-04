@@ -66,8 +66,13 @@ var _cs := 0
 var _wait := 0.0
 
 
+func _exit_tree() -> void:
+	Hub.set_full_canvas(false)
+
+
 func _ready() -> void:
 	Vol.key_sets = [["키 설정", "tiger", KEYS]]   # 오른쪽 위 설정 창에서도 키를 바꾼다
+	Hub.set_full_canvas(true)   # 높이 720 을 전제로 한 배치 — 폰에서도 720 기준(Hub.full_canvas)
 	_bg2 = Node2D.new()   # 다음 테마 배경을 겹쳐 서서히 드러낸다(구간이 바뀔 때 팟 하고 바뀌지 않게, 11-11)
 	add_child(_bg2)
 	_bg2.draw.connect(_draw_bg2)
@@ -492,6 +497,19 @@ func _pit_drop(wx: float) -> float:
 		if e > 0.0:
 			return TgD.PIT_DROP * smoothstep(0.0, PIT_RAMP, e)
 	return 0.0
+
+
+## 벼랑 끝 둥글리기 — 조각 안 off(0~16) 자리에서 풀 윗면을 얼마나 내릴까. lv / rv = 왼쪽 / 오른쪽 이웃 조각이 허공. 반지름 CLIFF_R 의 사분원.
+const CLIFF_R := 12.0
+func _cliff_round(off: float, lv: bool, rv: bool) -> float:
+	var d := 99.0
+	if lv:
+		d = off
+	if rv:
+		d = minf(d, 16.0 - off)
+	if d >= CLIFF_R:
+		return 0.0
+	return CLIFF_R - sqrt(CLIFF_R * CLIFF_R - (CLIFF_R - d) * (CLIFF_R - d))
 
 
 ## 화면의 허공 칸 — wx 부터 16px 가 허공 안이면 가장 가까운 벼랑 끝까지의 거리(px), 아니면 -1.
@@ -966,13 +984,24 @@ func _draw_play_world() -> void:
 		var tk := _theme_at(wx)
 		var gt: Texture2D = gtexs[tk] if gtexs[tk] != null else gtex
 		var sl: Color = TgD.SOIL[tk] if gt != null else TgArt.GROUND[tk]
-		if gt != null:
-			var u0 := fposmod(wx, TW) / TW
-			var u1 := u0 + 16.0 / TW
-			cv.draw_primitive(PackedVector2Array([Vector2(xa, ya), Vector2(xa + 16.5, yb), Vector2(xa + 16.5, yb + th), Vector2(xa, ya + th)]), white,
-					PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), gt)
-		cv.draw_primitive(PackedVector2Array([Vector2(xa, ya + th - 1.0), Vector2(xa + 16.5, yb + th - 1.0), Vector2(xa + 16.5, vs.y + 60.0), Vector2(xa, vs.y + 60.0)]),
-				PackedColorArray([sl, sl, sl, sl]), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]))
+		# 낭떠러지에 닿는 조각은 네 쪽으로 잘라 풀 윗면을 벼랑 끝에서 둥글게 내린다 — 칼로 자른 듯 끊겨 풀 테두리 선이 삐죽 나와 보였다(12-04 사용자)
+		var lv := _void_edge(wx - 16.0) >= 0.0
+		var rv := _void_edge(wx + 16.0) >= 0.0
+		var n := 4 if lv or rv else 1
+		for s in n:
+			var fa := float(s) / n
+			var fb := float(s + 1) / n
+			var xl := xa + fa * 16.0
+			var xr := xa + fb * 16.0 + (0.5 if s == n - 1 and not rv else 0.0)
+			var yl := lerpf(ya, yb, fa) + _cliff_round(fa * 16.0, lv, rv)
+			var yr := lerpf(ya, yb, fb) + _cliff_round(fb * 16.0, lv, rv)
+			if gt != null:
+				var u0 := fposmod(wx, TW) / TW + fa * 16.0 / TW
+				var u1 := fposmod(wx, TW) / TW + fb * 16.0 / TW
+				cv.draw_primitive(PackedVector2Array([Vector2(xl, yl), Vector2(xr, yr), Vector2(xr, yr + th), Vector2(xl, yl + th)]), white,
+						PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), gt)
+			cv.draw_primitive(PackedVector2Array([Vector2(xl, yl + th - 1.0), Vector2(xr, yr + th - 1.0), Vector2(xr, vs.y + 60.0), Vector2(xl, vs.y + 60.0)]),
+					PackedColorArray([sl, sl, sl, sl]), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]))
 	# 장애물 · 떡
 	var plank := TgArt.img("tg_plank_%d" % theme)   # 테마마다 다른 발판(있으면) — 눈 산에 초록 풀 발판이 어색했다(사용자 11-10 밤)
 	if plank == null:

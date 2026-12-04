@@ -36,6 +36,15 @@ const KEYS_P1 := [["p1_left", "1P 왼쪽", KEY_A], ["p1_right", "1P 오른쪽", 
 const KEYS_P2 := [["p2_left", "2P 왼쪽", KEY_LEFT], ["p2_right", "2P 오른쪽", KEY_RIGHT], ["p2_jump", "2P 점프", KEY_KP_1], ["p2_shot", "2P 거품", KEY_KP_2]]
 ## 혼자 할 때 1P 가 덤으로 듣는 키(2P 자리) — 키 설정에서 1P 의 다른 일에 준 키는 빠진다
 const ALT := {left = [KEY_LEFT], right = [KEY_RIGHT], jump = [KEY_KP_1], shot = [KEY_KP_2]}
+## 폰(손가락 기기)에서만 보이는 화면 단추 — 왼손 ◀ ▶, 오른손 거품 · 점프(12-04 사용자: 폰 대응). 혼자 할 때 1P 에만
+var pad := _make_pad()
+
+
+static func _make_pad() -> UiPad:
+	var p := UiPad.new()
+	p.buttons = [{id = "left", label = "◀", at = Vector2(58, 0.84), r = 50}, {id = "right", label = "▶", at = Vector2(166, 0.84), r = 50},   # 왼쪽 정보창 안(판과 안 겹치게)
+			{id = "shot", label = "거품", at = Vector2(-166, 0.88), r = 50}, {id = "jump", label = "점프", at = Vector2(-62, 0.74), r = 56}]
+	return p
 var shot_path := ""
 var shot_at: Array = []
 var _shot_i := 0
@@ -51,8 +60,13 @@ var _back: Node2D            ## 판 배경 · 어두운 옆판 — 이 노드보
 var _tile_nodes: Array = []  ## 발판 층 둘(0 지금 판 · 1 넘어갈 때 밑에서 올라오는 다음 판) — 판마다 색상을 돌리는 셰이더를 건다(영상 분석 #9)
 
 
+func _exit_tree() -> void:
+	Hub.set_full_canvas(false)
+
+
 func _ready() -> void:
 	Vol.key_sets = [["1P 키", "bubble", KEYS_P1], ["2P 키", "bubble", KEYS_P2]]   # 오른쪽 위 설정 창에서도 키를 바꾼다
+	Hub.set_full_canvas(true)   # 높이 720 을 전제로 한 배치 — 폰에서도 720 기준(Hub.full_canvas)
 	# 발판만 색상을 돌리려고 배경 · 발판을 뒤 노드로 뺐다(이 노드의 _draw 는 그 위에 악당 · 사람 · 글자). 그림을 색마다 굽지 않는다(사용자 11-11 "코드로 색만")
 	_back = Node2D.new()
 	_back.show_behind_parent = true
@@ -88,6 +102,8 @@ void fragment() {
 			start_lv = clampi(int(a.substr(8)) - 1, 0, BbD.LEVELS - 1)
 		elif a == "--bb-two":
 			two = true
+		elif a == "--bb-pad":   # 확인용 — PC 에서도 폰 화면 단추를 보이게
+			pad.on = true
 		elif a == "--bb-demo":
 			demo = true
 		elif a == "--bb-god":
@@ -125,6 +141,7 @@ func _start(p_two: bool) -> void:
 	g = BbGame.new(start_lv, two)
 	g.god = god
 	scr = Scr.PLAY
+	pad.clear()
 	parts = []
 	pops = []
 	says = []
@@ -162,7 +179,7 @@ func _held(i: int) -> Dictionary:
 		used.append(_code(row))
 	for row: Array in rows:
 		var act := String(row[0]).substr(3)
-		var on := _down(_code(row))
+		var on := _down(_code(row)) or (i == 0 and not two and pad.held(act))
 		if i == 0 and not two:
 			for k: int in ALT[act]:
 				if not used.has(k) and _down(k):
@@ -187,6 +204,8 @@ func _read_input() -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if Vol.open:
 		Vol.handle(ev, vs)
+		return
+	if scr == Scr.PLAY and not two and modal == "" and not end_open and pad.handle(ev, vs):
 		return
 	var key := ev as InputEventKey
 	if key != null and key.pressed and not key.echo:
@@ -448,6 +467,8 @@ func _draw() -> void:
 		_draw_title()
 	elif g != null:
 		_draw_play()
+		if not two and modal == "" and not end_open:
+			pad.draw(self, vs)
 	Vol.draw(self, vs, t)
 
 
@@ -460,7 +481,7 @@ func _draw_title() -> void:
 	UiKit.title(self, vs, "bubble", "물거품처럼 사라져줘", "꼬마 인어가 거품으로 바다 악당을 가둬요", t)
 	if BbSv.plays > 0:
 		UiKit.record_line(self, vs, "혼자 최고 %d점, %d판   둘이 최고 %d점, %d판" % [BbSv.best[0], BbSv.best_lv[0], BbSv.best[1], BbSv.best_lv[1]])
-	UiKit.key_hint(self, vs, "A D 움직이기, H 점프, J 거품   둘이 하면 2P 는 ← → · 숫자판 1 점프 · 2 거품")
+	UiKit.key_hint(self, vs, "화면 단추로 움직이기 · 점프 · 거품" if pad.on else "A D 움직이기, H 점프, J 거품   둘이 하면 2P 는 ← → · 숫자판 1 점프 · 2 거품")
 	UiKit.button(self, vs, "start", "bubble", t, "혼자 하기")
 	UiKit.button(self, vs, "hub", "bubble", t)
 	UiKit.button(self, vs, "vol", "bubble", t)

@@ -467,7 +467,7 @@ func _draw_enter(it: Dictionary, en: String, sx: float, theme: int) -> void:
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## 땅 덩어리 하나 — 땅 띠(풀 + 흙)를 덩어리 윗면 높이에 16px 조각으로 깔고, 그 밑은 흙 색으로 화면 아래까지. 옆면에 어두운 테.
+## 땅 덩어리 하나 — 땅 띠(풀 + 흙)를 덩어리 윗면 높이에 16px 조각으로 깔고, 그 밑은 흙 색으로 화면 아래까지. 양 끝 풀은 바닥 벼랑처럼 둥글게.
 func _draw_block(it: Dictionary, gtex: Texture2D, soil: Color, th: float, tw: float, surf: float) -> void:
 	var x0 := float(it.x) - float(it.w) * 0.5
 	var x1 := float(it.x) + float(it.w) * 0.5
@@ -478,16 +478,23 @@ func _draw_block(it: Dictionary, gtex: Texture2D, soil: Color, th: float, tw: fl
 		var p := _scr(wx, float(it.y))
 		if p.x > -20.0 and p.x < vs.x / TgD.VIEW_ZOOM + 400.0:
 			var ya := p.y - surf
-			if gtex != null:
-				var u0 := fposmod(wx, tw) / tw
-				var u1 := u0 + seg / tw
-				cv.draw_primitive(PackedVector2Array([Vector2(p.x, ya), Vector2(p.x + seg + 0.5, ya), Vector2(p.x + seg + 0.5, ya + th), Vector2(p.x, ya + th)]), white,
-						PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), gtex)
-			cv.draw_rect(Rect2(p.x, ya + th - 1.0, seg + 0.5, vs.y + 400.0 - ya), soil)
+			var edge := wx - x0 < CLIFF_R or x1 - wx - seg < CLIFF_R
+			var n := 4 if edge else 1   # 끝 조각은 넷으로 잘라 풀 윗면을 둥글게(예전엔 각진 끝 + 옆면 그늘 띠가 풀 위로 삐죽 나와 보였다, 12-04 사용자)
+			for s in n:
+				var fa := float(s) / n
+				var fb := float(s + 1) / n
+				var xl := p.x + fa * seg
+				var xr := p.x + fb * seg + (0.5 if s == n - 1 else 0.0)
+				var yl := ya + _round_drop(minf(wx + fa * seg - x0, x1 - wx - fa * seg))
+				var yr := ya + _round_drop(minf(wx + fb * seg - x0, x1 - wx - fb * seg))
+				if gtex != null:
+					var u0 := fposmod(wx, tw) / tw + fa * seg / tw
+					var u1 := fposmod(wx, tw) / tw + fb * seg / tw
+					cv.draw_primitive(PackedVector2Array([Vector2(xl, yl), Vector2(xr, yr), Vector2(xr, yr + th), Vector2(xl, yl + th)]), white,
+							PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]), gtex)
+				cv.draw_primitive(PackedVector2Array([Vector2(xl, yl + th - 1.0), Vector2(xr, yr + th - 1.0), Vector2(xr, vs.y + 400.0), Vector2(xl, vs.y + 400.0)]),
+						PackedColorArray([soil, soil, soil, soil]), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]))
 		wx += 16.0
-	for ex in [x0, x1]:   # 옆면 — 흙 벽의 그늘
-		var q := _scr(ex, float(it.y))
-		cv.draw_rect(Rect2(q.x - 3.0, q.y - surf + 8.0, 6.0, vs.y + 400.0), Color(0, 0, 0, 0.35))
 
 
 ## 구덩이(낭떠러지 · 허공 구간 말고 작은 함정) 자리에서 땅을 얼마나 낮춰 그릴까 — 가장자리 PIT_RAMP 는 부드러운 비탈.
@@ -507,6 +514,11 @@ func _cliff_round(off: float, lv: bool, rv: bool) -> float:
 		d = off
 	if rv:
 		d = minf(d, 16.0 - off)
+	return _round_drop(d)
+
+
+## 벼랑 끝에서 d 만큼 들어온 자리의 풀 윗면 내림(반지름 CLIFF_R 의 사분원)
+func _round_drop(d: float) -> float:
 	if d >= CLIFF_R:
 		return 0.0
 	return CLIFF_R - sqrt(CLIFF_R * CLIFF_R - (CLIFF_R - d) * (CLIFF_R - d))

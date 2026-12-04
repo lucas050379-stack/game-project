@@ -73,6 +73,8 @@ jobs:
           # 내보내기가 실패해도 종료 코드가 0 일 수 있어 결과물로 판정한다
           test -s dist/web/index.pck
           test -s dist/web/index.wasm
+          # 비행기 모드 로딩 그림 · 꽉 찬 안드로이드 아이콘(tools/web_pwa_fix.py 머리 참고)
+          python3 tools/web_pwa_fix.py dist/web
           ls -la dist/web
 
       - uses: actions/upload-pages-artifact@v5

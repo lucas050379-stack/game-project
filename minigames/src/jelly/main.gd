@@ -96,8 +96,8 @@ func _ready() -> void:
 	# 확인용 실행 · 테스트 빌드의 기록은 순위 · 난이도 통계를 더럽히므로 보내지 않는다
 	var checking := auto or input_test or ui_test or shot_path != "" or moves_override > 0
 	Net.init(Hub.host(self), force_net or (not Sv.all_open and not checking))
-	# 처음 켰으면 이름부터 — 확인용 실행 · 바로 시작하는 인자가 있으면 건너뛴다
-	if force_name or (not Sv.named and not checking and start == "" and scr == Scr.TITLE):
+	# 처음 켤 때 이름 화면은 뺐다(12-04 사용자) — 이름은 순위 화면의 이름 바꾸기로, 정하기 전엔 uid 끝 네 자리
+	if force_name:
 		scr = Scr.NAME
 		if not OS.has_feature("web"):
 			_ask_name.call_deferred()   # 웹은 단추를 누를 때 — 첫 화면이 뜨기도 전에 입력창부터 막아서면 어색하다

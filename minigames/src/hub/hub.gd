@@ -102,8 +102,8 @@ static func leave(n: Node) -> void:
 
 
 func _ready() -> void:
-	get_tree().root.size_changed.connect(_fit_canvas)
-	_fit_canvas()
+	get_tree().root.size_changed.connect(fit_canvas)
+	fit_canvas()
 	Sv.load_()
 	Snd.init(self)
 	Bgm.init(self)
@@ -242,12 +242,33 @@ func _turn(d: int) -> void:
 	queue_redraw()
 
 
+const SHORT_PHONE := 560
+## 높이 720 을 전제로 좌표를 고정한 게임(떡 하나 · 버거왕 · 아르카나 · 물거품)은 폰에서도 720 기준 — 560 이면 땅 · 선반 · 카드가 잘렸다(12-04 캡처).
+## 그 게임이 _ready 에서 켜고(_exit_tree 에서 끔) → 기준 캔버스를 다시 맞춘다.
+static var full_canvas := false
+
+
+static func set_full_canvas(on: bool) -> void:
+	full_canvas = on
+	fit_canvas()
+
+
 ## 기준 캔버스를 창 방향에 맞춘다 — 가로면 1280×720, 세로면 720×1280. 짧은 변이 언제나 720 이라 글자 크기가
 ## 같게 보인다. 고정 1280×720 에 expand 만 두면 세로 폰에서 캔버스가 1280×2275 로 잡혀 전부 작아진다.
-func _fit_canvas() -> void:
-	var w := get_tree().root
+static func fit_canvas() -> void:
+	var w := (Engine.get_main_loop() as SceneTree).root
 	var s := w.size
-	var want := Vector2i(1280, 720) if s.x >= s.y else Vector2i(720, 1280)
+	# 12-04 사용자: 폰에서 말포이처럼 화면 크기에 따라 — 손가락 기기의 작은 화면(짧은 변이 CSS 500 아래)은 짧은 변을 SHORT_PHONE 으로 잡아
+	# 글씨 · 단추를 키운다(720 이면 폰 가로에서 0.54배, 560 이면 0.7배). 확인용 --short=N 으로 강제
+	var short := 720
+	var css := minf(s.x, s.y) / maxf(1.0, DisplayServer.screen_get_scale())
+	if DisplayServer.is_touchscreen_available() and css < 500.0 and not full_canvas:
+		short = SHORT_PHONE
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--short=") and not full_canvas:
+			short = int(a.substr(8))
+	var long := int(round(short * 16.0 / 9.0))
+	var want := Vector2i(long, short) if s.x >= s.y else Vector2i(short, long)
 	if w.content_scale_size != want:
 		w.content_scale_size = want
 

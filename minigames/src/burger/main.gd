@@ -35,6 +35,13 @@ var dip_t := 9.0               ## 찍는 소스를 고른 뒤 흐른 시간(소�
 var flip_t := {}                ## 철판 칸 → 뒤집은 뒤 흐른 시간(패티가 휙 뒤집힌다)
 var open_cat := "bun"           ## 지금 펼쳐진 재료 통
 var pour_hold := -1             ## 마우스로 누르고 있는 음료 꼭지(-1 = 없음)
+## 폰(손가락 기기)의 길게 누르기 = 오른쪽 단추(12-04 사용자: 폰 대응) — 치즈 · 야채 칸만 누를 때 바로 얹지 않고 기다림:
+## 짧게 떼면 얹기, LONG_PRESS 초 넘게 누르면 다른 쓰임(_alt). 다른 칸 · PC 마우스는 예전 그대로
+const LONG_PRESS := 0.45
+var touch := DisplayServer.is_touchscreen_available()
+var lp_k := -1                  ## 길게 누르기를 재는 칸(-1 = 없음)
+var lp_t := 0.0
+var lp_pos := Vector2.ZERO
 var _was_pour := false
 var modal := ""
 var end_open := false
@@ -52,7 +59,12 @@ var click_test := false
 var _ct := 0
 
 
+func _exit_tree() -> void:
+	Hub.set_full_canvas(false)
+
+
 func _ready() -> void:
+	Hub.set_full_canvas(true)   # 높이 720 을 전제로 한 배치 — 폰에서도 720 기준(Hub.full_canvas)
 	Bgm.use("burger")
 	BgSnd.init(Hub.host(self))
 	BgSv.load_()
@@ -126,6 +138,13 @@ func _process(dt: float) -> void:
 	t += dt
 	vs = get_viewport_rect().size
 	shake = maxf(0.0, shake - dt)
+	if lp_k >= 0:
+		lp_t += dt
+		if lp_t >= LONG_PRESS:
+			var items := _cat_items()
+			if lp_k < items.size() and g != null and not _paused():
+				_alt(String(items[lp_k]))
+			lp_k = -2   # 이번 누르기는 끝 — 뗄 때 얹지 않음
 	grow_t += dt
 	drop_t += dt
 	dip_t += dt
@@ -451,8 +470,12 @@ func _unhandled_input(ev: InputEvent) -> void:
 	var mb := ev as InputEventMouseButton
 	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
 		if mb.pressed:
-			_click(mb.position)
+			if not _long_press_start(mb.position):
+				_click(mb.position)
 		else:
+			if lp_k >= 0:   # 짧게 뗌 — 그때 얹기
+				_click(lp_pos)
+			lp_k = -1
 			pour_hold = -1
 	elif mb != null and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and scr == Scr.PLAY and g != null and not _paused():
 		# 오른쪽 단추 — 치즈는 철판의 패티 위에 얹어 녹이고, 야채는 미리 썰어 채운다
@@ -460,6 +483,20 @@ func _unhandled_input(ev: InputEvent) -> void:
 		for k in items.size():
 			if _bin_rect(k).has_point(mb.position):
 				_alt(String(items[k]))
+
+
+## 손가락 기기에서 치즈 · 야채 칸을 누르면 바로 얹지 않고 길게 누르기를 잰다(_process). 그런 칸이면 true.
+func _long_press_start(p: Vector2) -> bool:
+	if not touch or scr != Scr.PLAY or g == null or _paused():
+		return false
+	var items := _cat_items()
+	for k in items.size():
+		if _bin_rect(k).has_point(p) and BgD.cat(String(items[k])) in ["cheese", "veg"]:
+			lp_k = k
+			lp_t = 0.0
+			lp_pos = p
+			return true
+	return false
 
 
 ## 재료의 "다른 쓰임" — 치즈: 철판의 패티에 얹어 녹이기, 야채: 미리 썰기(오른쪽 단추 · Shift + 숫자).

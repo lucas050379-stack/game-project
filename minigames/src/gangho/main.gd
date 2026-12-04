@@ -15,6 +15,8 @@ enum Scr { TITLE, BIRTH, LIFE, END, RECORDS, BOOK }
 var scr := Scr.TITLE
 var year_t := 0.0
 var hover := ""
+var _drag_acc := 0.0   ## 손가락 끌기 — 쌓인 거리(DRAG_STEP 마다 휠 한 칸, 12-04 폰 대응)
+const DRAG_STEP := 36.0
 # 확인용 실행
 var shot_path := ""
 var shot_at := 0.0
@@ -326,6 +328,15 @@ func _book_frame(title: String) -> Rect2:
 func _unhandled_input(e: InputEvent) -> void:
 	if Vol.open:
 		Vol.handle(e, vs)   # 처음 화면 오른쪽 위 "음량" 창
+		return
+	if e is InputEventScreenTouch and e.pressed:
+		_drag_acc = 0.0
+	if e is InputEventScreenDrag:   # 손가락을 위로 밀면 휠 아래(목록이 위로 올라감)
+		mouse = e.position
+		_drag_acc += e.relative.y
+		while absf(_drag_acc) >= DRAG_STEP:
+			_wheel(-signf(_drag_acc))
+			_drag_acc -= signf(_drag_acc) * DRAG_STEP
 		return
 	if e is InputEventMouseMotion:
 		mouse = e.position

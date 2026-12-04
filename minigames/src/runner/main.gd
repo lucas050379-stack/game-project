@@ -27,10 +27,33 @@ const KEY_KIND := {"goto": "이동", "jail": "무인도", "gain": "받기", "los
 # ==================== 입력 ====================
 
 
+var _fingers := {}      ## 손가락 번호 → 자리(두 손가락 확대, 12-04 폰 대응)
+var _pinch := 0.0       ## 지난번 두 손가락 사이 거리
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if Vol.open:
 		Vol.handle(e, vs)   # 시작 화면 오른쪽 위 "음량" 창
 		return
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			_fingers[e.index] = e.position
+		else:
+			_fingers.erase(e.index)
+		_pinch = 0.0
+	elif e is InputEventScreenDrag and _fingers.has(e.index):
+		_fingers[e.index] = e.position
+		if _fingers.size() >= 2:
+			var ps: Array = _fingers.values()
+			var d := (ps[0] as Vector2).distance_to(ps[1])
+			var mid := ((ps[0] as Vector2) + (ps[1] as Vector2)) * 0.5
+			drag_on = false
+			if _pinch <= 0.0:
+				_pinch = d
+			elif d > _pinch * 1.12 or d < _pinch / 1.12:   # 한 칸만큼 벌어지거나 오므라들면 휠 한 번
+				_wheel(mid, 1.0 if d > _pinch else -1.0)
+				_pinch = d
+			return
 	if e is InputEventMouseMotion:
 		mouse = e.position
 		if drag_on:

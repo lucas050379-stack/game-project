@@ -177,6 +177,9 @@ static func draw(ci: CanvasItem, vs: Vector2, t: float) -> void:
 			ci.draw_line(r.get_center() - Vector2(16, 0), r.get_center() + Vector2(16, 0), P.INK, 6.0)
 			if k == 1:
 				ci.draw_line(r.get_center() - Vector2(0, 16), r.get_center() + Vector2(0, 16), P.INK, 6.0)
+	var cr_y := close_rect(vs).position.y
+	if Bgm.credit() != "":   # CC BY 곡 출처
+		G2.text_mid(ci, Vector2(p.get_center().x, cr_y - (60 if test_mute else 26)), "음악: " + Bgm.credit(), 18, Color(P.INK, 0.7))
 	if test_mute:
 		G2.text_mid(ci, Vector2(p.get_center().x, close_rect(vs).position.y - 30), "테스트 실행이라 소리가 꺼져 있습니다", 22, P.WARN)
 	var cr := close_rect(vs)

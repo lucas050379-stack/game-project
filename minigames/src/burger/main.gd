@@ -318,6 +318,12 @@ func _rules_rect() -> Rect2:
 	return Rect2(Hub.std_rect("vol", vs).position.x - 150, Hub.std_rect("vol", vs).position.y, 136, Hub.std_rect("vol", vs).size.y)
 
 
+## 처음 화면의 [키 설정] — 규칙 왼쪽(오른쪽 메뉴 줄에 하나만 두면 손님 얼굴을 가렸다, 12-06).
+func _keys_rect() -> Rect2:
+	var r := _rules_rect()
+	return Rect2(r.position.x - 150, r.position.y, 136, r.size.y)
+
+
 ## 손님 자리의 폭 · 가운데.
 func _slot_w() -> float:
 	return 1180.0 / g.slots()
@@ -591,7 +597,7 @@ func _click(p: Vector2) -> void:
 				BgSnd.play("tick")
 			elif _rules_rect().has_point(p):
 				_open_rules()
-			elif UiKit.menu_rect(vs, 0).has_point(p):
+			elif _keys_rect().has_point(p):
 				keys.show("burger", KEYS)
 		Scr.DAYS:
 			if _back_btn().has_point(p):
@@ -773,6 +779,13 @@ func _draw_title() -> void:
 	if bg != null:
 		draw_texture_rect(bg, Rect2(Vector2.ZERO, vs), false)
 		draw_rect(Rect2(Vector2.ZERO, vs), Color(0.16, 0.08, 0.05, 0.45))
+		# 표지 아래쪽의 재료 판이 시작 단추 · 안내 줄과 겹쳐 잘려 보였다(12-06) — 아래로 갈수록 어둡게 가라앉힌다
+		var y0 := vs.y * 0.62
+		var sh := Color(0.1, 0.05, 0.03, 0.0)
+		var sh2 := Color(sh, 0.86)
+		draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(vs.x, y0), Vector2(vs.x, y0 + 110), Vector2(0, y0 + 110)]),
+				PackedColorArray([sh, sh, sh2, sh2]))
+		draw_rect(Rect2(0, y0 + 110, vs.x, vs.y - y0 - 110), sh2)
 	else:
 		_draw_bg(0.3)
 	UiKit.title(self, vs, "burger", "버거왕", "주문 사진을 보고 재료를 차곡차곡 쌓아요", t)
@@ -783,7 +796,7 @@ func _draw_title() -> void:
 	UiKit.button(self, vs, "start", "burger", t)
 	UiKit.button(self, vs, "hub", "burger", t)
 	UiKit.button(self, vs, "vol", "burger", t)
-	UiKit.menu(self, UiKit.menu_rect(vs, 0), "키 설정", BgArt.RED, "burger", t)
+	UiKit.plain(self, _keys_rect(), "키 설정", UiKit.theme("burger").hub, "burger", t, true, 24)
 	UiKit.plain(self, _rules_rect(), "규칙", UiKit.theme("burger").hub, "burger", t, true, 24)
 	rules.draw(self, vs, t)
 	keys.draw(self, vs, t)

@@ -29,7 +29,7 @@ static func theme(g: String) -> Dictionary:
 					title = "candy", title_col = [Color8(255, 120, 180), Color(1, 1, 1)], btn = "glossy", outline = 1.0}
 		"sky":
 			return {rad = 10.0, corner = 2, edge = Color8(110, 220, 255), ink = Color8(6, 10, 18),
-					hub = Color8(14, 22, 36), vol = Color8(14, 22, 36), start = Color8(10, 40, 60),
+					hub = Color8(14, 22, 36), vol = Color8(14, 22, 36), start = Color8(16, 78, 110),
 					hub_text = Color8(170, 220, 240), vol_text = Color8(170, 220, 240), start_text = Color8(200, 250, 255),
 					menu = Color8(18, 52, 82), glow = Color8(90, 220, 255),
 					title = "hud", title_col = [Color8(214, 246, 255), Color8(150, 200, 225)], btn = "hud", outline = 0.5}
@@ -376,7 +376,7 @@ static func _body_hud(ci: CanvasItem, r: Rect2, rad: float, fill: Color, th: Dic
 	var edge: Color = th.edge
 	G2.fill_fan(ci, pts, Color(fill.lightened(0.12) if hot else fill, 0.92), r.get_center())
 	if primary:
-		G2.fill_fan(ci, G2.round_rect(r.grow(-5), maxf(0.0, rad - 3), 2), Color(edge, 0.16 if not hot else 0.28), r.get_center())
+		G2.fill_fan(ci, G2.round_rect(r.grow(-5), maxf(0.0, rad - 3), 2), Color(edge, 0.26 if not hot else 0.38), r.get_center())
 	G2.stroke(ci, pts, Color(edge, 1.0 if (hot or primary) else 0.6), 2.0)
 	# 왼쪽 위 · 오른쪽 아래 모서리 눈금
 	ci.draw_line(r.position + Vector2(rad + 4, -4), r.position + Vector2(rad + 26, -4), Color(edge, 0.8), 2.0)

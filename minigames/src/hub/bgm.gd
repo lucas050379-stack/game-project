@@ -1,11 +1,13 @@
 class_name Bgm
 extends RefCounted
 
-## 배경 음악 — 음원 파일 없이 합성해 [AudioStreamWAV] 고리로 굳힌다(효과음과 같은 이유).
+## 배경 음악 — **`sound/bgm_<곡>.ogg` 가 있으면 그 파일**(12-06 — 합성곡은 고리가 13~34초로 짧고 그림보다 소리가 싸게 들렸다),
+## 없으면 음원 파일 없이 합성해 [AudioStreamWAV] 고리로 굳힌다. 파일은 tools/bgm_fetch.py · bgm_pick.py 로 만들고 출처는 [const CREDITS].
+## 파일 곡의 급박 변주("<곡>!" · "<곡>!!")는 미리 빠르기만 올려 둔 `bgm_<곡>_t1.ogg` · `_t2.ogg`(tools/bgm_make.sh, ffmpeg atempo — 음높이 그대로)를
+## 같은 자리에서 이어 튼다. 그 파일이 없으면 기본 파일을 `pitch_scale` 로 빠르게(음도 오르니 덜 빠르게 [const OGG_K]).
 ##
-## **곡은 게임마다 따로입니다** — `jelly`(허브 · 젤리팝), `sky`(스카이 어설트), `runner`(월드 러너).
-## 원래 젤리팝 한 곡뿐이었는데, 마림바 동요풍이 슈팅과 보드게임에는 안 어울렸습니다.
-## 게임 화면은 `_ready` 에서 [method use] 로 자기 곡을 고르고, 허브가 게임을 닫으면 `jelly` 로 돌아옵니다.
+## **곡은 게임마다 따로입니다** — `Bgm.use("hub" | "jelly" | "sky" | …)`. 허브는 허브 곡, 게임 화면은 `_ready` 에서 자기 곡을 고르고,
+## 허브가 게임을 닫으면 `hub` 로 돌아옵니다.
 ##
 ## **한 번에 다 굽지 않는다.** 17초짜리를 GDScript 로 합성하면 웹(wasm)에서 1초 넘게 걸려 화면이
 ## 멎는다. `step()` 이 프레임마다 BUDGET_MS 만큼만 음표를 굽고, 다 되면 그때 튼다. 굽는 것은 한 번에
@@ -93,6 +95,19 @@ const TENSE_K := 1.2
 ## 곡마다 다른 빠르기 — [급박, 더 급박("<곡>!!")]. 없으면 [TENSE_K, TENSE_K]. 물거품은 서둘러요! 1.35배, 상어가 나오면 1.6배(사용자 11-11)
 ## 호랑이는 힘이 바닥나면 1.2배, 호랑이 기운 질주 동안 1.4배(사용자 11-11)
 const TENSE_SONG := {"bubble": [1.2, 1.4], "tiger": [1.2, 1.4]}   ## 물거품은 기본이 132 BPM 이 되어(11-11) 1.35 · 1.6 → 1.2 · 1.4(158 · 185 BPM)
+const FILE := "res://sound/bgm_%s.ogg"
+const FILE_T := "res://sound/bgm_%s_t%d.ogg"   ## 빠른 판은 곡 파일에 맞춘 배수로 따로 만든다(물거품 Dreamy Flashback 은 느려서 1.35 · 1.6)
+## 파일 곡의 급박 빠르기는 합성곡 배수의 이만큼만(1.6 배를 그대로 하면 음이 여덟 반음 올라 다람쥐 소리가 된다).
+## shortcut: 빨라지면 음도 오름 — 급박용 곡 파일을 따로 두면 그쪽으로
+const OGG_K := 0.5
+## 파일 곡의 출처(CC BY — 음량 창 아래에 지금 곡을 적는다). 곡 → "제목 — 만든 이 (라이선스)"
+const CREDITS := {   # 링크 · 원본은 sound/CREDITS.md
+	"jelly": "Carefree - Kevin MacLeod (CC BY 4.0)",
+	"runner": "Adventures of the Deaf Dreamer - Josh Woodward (CC BY 3.0)",
+	"arcana": "harpe de reve - Adragante (CC BY 3.0)",
+	"bubble": "Dreamy Flashback - Kevin MacLeod (CC BY 4.0)",
+	"burger": "Swinging Around - Daniel Bautista (CC BY 3.0)",
+}
 static var _pre: Array = []    ## 게임 화면에서도 미리 구울 곡(prefetch) — 짧은 순간에 쓰는 변주가 늦게 구워지지 않게
 
 
@@ -119,18 +134,41 @@ static func mood_lv(lv: int) -> void:
 		_swap_to(_want)
 
 
+## 파일 곡이면 급박 단계만큼 빠르게, 합성곡이면 1(변주를 따로 구웠다).
+static func _pitch() -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
+	var k := 1.0
+	var base := _want.trim_suffix("!").trim_suffix("!")
+	if _mood_lv > 0 and _player.stream is AudioStreamOggVorbis and not ResourceLoader.exists(FILE_T % [base, _mood_lv]):
+		k = 1.0 + (float((TENSE_SONG.get(base, [TENSE_K, TENSE_K]) as Array)[_mood_lv - 1]) - 1.0) * OGG_K
+	_player.pitch_scale = k
+
+
+## 지금 곡의 출처 한 줄("" = 합성곡).
+static func credit() -> String:
+	return String(CREDITS.get(_want.trim_suffix("!").trim_suffix("!"), ""))
+
+
 ## 지금 자리(곡 안 비율)를 지키며 다른 굽힌 곡으로 바꾼다 — 같은 곡의 변주끼리는 마디가 맞는다.
 static func _swap_to(id: String) -> void:
 	if _player == null or not is_instance_valid(_player) or not _streams.has(id):
 		return
-	var old := _player.stream as AudioStreamWAV
-	var frac := 0.0
-	if old != null and _player.playing and old.loop_end > 0:
-		frac = fposmod(_player.get_playback_position() * old.mix_rate / float(old.loop_end), 1.0)
-	var nw: AudioStreamWAV = _streams[id]
+	if _player.stream == _streams[id]:   # 파일 곡의 변주 — 같은 파일, 빠르기만
+		_pitch()
+		return
+	var old := _player.stream
+	var frac := 0.0   # 곡 안 비율 — 빠른 판 파일은 곡 전체를 같은 배로 줄인 것이라 비율이 같은 자리
+	if old != null and _player.playing:
+		if old is AudioStreamWAV and old.loop_end > 0:
+			frac = fposmod(_player.get_playback_position() * old.mix_rate / float(old.loop_end), 1.0)
+		elif old.get_length() > 0.0:
+			frac = fposmod(_player.get_playback_position() / old.get_length(), 1.0)
+	var nw: AudioStream = _streams[id]
 	_player.stream = nw
+	_pitch()
 	if Sv.music:
-		_player.play(frac * nw.loop_end / float(nw.mix_rate))
+		_player.play(frac * nw.loop_end / float(nw.mix_rate) if nw is AudioStreamWAV else frac * nw.get_length())
 
 
 ## 급박 변주의 덧층 — 8분 베이스(근음) · 박마다 킥 · 8분 하이햇. 곡 함수가 마디마다 부른다(_tense 일 때만).
@@ -160,6 +198,8 @@ static func init(owner: Node) -> void:
 ## 이 곡을 튼다(아직 안 구웠으면 다 구운 뒤에).
 static func use(id: String) -> void:
 	_mood_lv = 0
+	if _player != null and is_instance_valid(_player):
+		_player.pitch_scale = 1.0
 	if _want == id and _player != null and _player.stream == _streams.get(id):
 		apply()
 		return
@@ -222,6 +262,13 @@ static func loaded() -> bool:
 
 
 static func _start(id: String) -> void:
+	var base := id.trim_suffix("!").trim_suffix("!")
+	var f := FILE % base
+	if ResourceLoader.exists(f):   # 파일 곡 — 굽지 않는다. 변주는 빠른 판 파일, 없으면 같은 파일
+		var ft := FILE_T % [base, id.length() - base.length()]
+		_streams[id] = load(ft if id != base and ResourceLoader.exists(ft) else f)
+		_done()
+		return
 	_job = id
 	_tense = id.ends_with("!")
 	var lv := 2 if id.ends_with("!!") else (1 if _tense else 0)
@@ -292,12 +339,18 @@ static func _bake() -> void:
 	_streams[_job] = s
 	_buf = PackedFloat32Array()
 	_job = ""
+	_done()
+
+
+## 곡 하나가 준비됐다 — 지금 틀어야 하는 곡이면 튼다.
+static func _done() -> void:
 	if _player != null and is_instance_valid(_player) and _streams.has(_want) and _player.stream != _streams[_want]:
 		if _player.playing:
 			_swap_to(_want)   # 기본 곡이 도는 중에 변주가 다 구워졌다 — 같은 자리에서 이어서
 		else:
 			_player.stream = _streams[_want]
 			apply()
+	_pitch()   # 변주가 같은 파일이면 바뀐 것은 빠르기뿐
 
 
 static func _add(beat_pos: float, beat: float, midi: int, inst: String, vel: float = 1.0) -> void:

@@ -7,7 +7,7 @@ rem The web build is what we ship. The exe is for checking by hand (double-click
 rem Threads are OFF in the web presets, so no COOP/COEP headers are needed.
 
 set GODOT=%GODOT_BIN%
-if "%GODOT%"=="" set GODOT=C:\tools\godot\Godot_v4.7.1-stable_win64_console.exe
+if "%GODOT%"=="" set GODOT=C:\dev\_tools\godot\Godot_v4.7.1-stable_win64_console.exe
 if not exist "%GODOT%" (
   echo ERROR: Godot not found at "%GODOT%"
   echo Set GODOT_BIN to the Godot console executable, or install it there.

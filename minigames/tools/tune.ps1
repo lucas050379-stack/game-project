@@ -9,7 +9,7 @@
 param([int]$From = 1, [int]$To = 0, [int]$Jobs = 0)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$godot = $(if ($env:GODOT_BIN) { $env:GODOT_BIN } else { 'C:\tools\godot\Godot_v4.7.1-stable_win64_console.exe' })
+$godot = $(if ($env:GODOT_BIN) { $env:GODOT_BIN } else { 'C:\dev\_tools\godot\Godot_v4.7.1-stable_win64_console.exe' })
 $stages = Join-Path $root 'src\stages.gd'
 
 if ($To -le 0) {

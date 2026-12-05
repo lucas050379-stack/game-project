@@ -697,7 +697,7 @@ func _click(p: Vector2) -> void:
 				TgSnd.play("tick")
 			elif _rules_rect().has_point(p):
 				_open_rules()
-			elif UiKit.menu_rect(vs, 0).has_point(p):
+			elif _keys_rect().has_point(p):
 				keys.show("tiger", KEYS)
 		Scr.PICK:
 			if _back_btn().has_point(p):
@@ -810,7 +810,7 @@ func _draw_title() -> void:
 	UiKit.button(cv, vs, "start", "tiger", t)
 	UiKit.button(cv, vs, "hub", "tiger", t)
 	UiKit.button(cv, vs, "vol", "tiger", t)
-	UiKit.menu(cv, UiKit.menu_rect(vs, 0), "키 설정", Color8(60, 90, 140), "tiger", t)
+	UiKit.plain(cv, _keys_rect(), "키 설정", UiKit.theme("tiger").hub, "tiger", t, true, 24)
 	UiKit.plain(cv, _rules_rect(), "규칙", UiKit.theme("tiger").hub, "tiger", t, true, 24)
 	rules.draw(cv, vs, t)
 	keys.draw(cv, vs, t)
@@ -1432,6 +1432,11 @@ func _toggle_auto() -> void:
 ## 처음 화면의 [규칙] 단추 — 음량 왼쪽(아홉 게임 같은 자리).
 func _rules_rect() -> Rect2:
 	return Rect2(Hub.std_rect("vol", vs).position.x - 150, Hub.std_rect("vol", vs).position.y, 136, Hub.std_rect("vol", vs).size.y)
+
+
+## 처음 화면의 [키 설정] — 규칙 왼쪽. 오른쪽 메뉴 줄에 하나만 두면 그림 한가운데 떠 보였다(12-06).
+func _keys_rect() -> Rect2:
+	return Rect2(_rules_rect().position.x - 150, _rules_rect().position.y, 136, _rules_rect().size.y)
 
 
 func _open_rules() -> void:

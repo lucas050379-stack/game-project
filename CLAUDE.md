@@ -10,6 +10,49 @@
 > 설계 · 검사 · 디자인 조언을 폰 기준(터치 영역 dp · 세로 화면 · 작은 화면)으로 하지 마세요. 있는 터치 · 세로 코드는 지우지 않되 맞춰 고칠 의무도 없습니다.
 > 아래에 "폰" · "모바일" · "세로" 를 근거로 한 줄이 남아 있으면 이 결정이 이깁니다.
 
+## 파일 지도
+
+기능 → 파일. 파일을 옮기거나 새로 만들면 이 표도 고친다.
+경로는 이 폴더 기준, `<게임>` = `jelly` · `sky` · `runner` · `gangho` · `arcana` · `tiger` · `burger` · `bubble`(게임마다 같은 꼴의 파일이 있다).
+
+| 무엇(기능 · 할 일) | 파일 | 핵심 함수 · 위치 |
+|---|---|---|
+| 앱 진입 · 게임 고르는 선반 · 게임 열고 닫기 | `minigames/main.tscn` → `minigames/src/hub/hub.gd`(`Hub`) | `GAMES`(게임 목록 · main.gd 경로) · `_open` · `close` · `host` · `leave` · `std_rect` · `fit_canvas` · `set_full_canvas` · `_hub_test_step` |
+| 공통 화면 틀 — 게임 이름 · 단추 · 메뉴 · 글꼴 · 테마 | `minigames/src/hub/ui.gd`(`UiKit`) | `theme` · `title` · `menu` · `menu_rect` · `button` · `FONTS` · `font_of` · `clean_for` |
+| 도감 · 순위 창 / 규칙서 창 | `minigames/src/hub/book.gd`(`UiBook`) / `minigames/src/hub/rules.gd`(`UiRules`) | 게임별 쪽은 `src/<게임>/rules.gd`(`AcRules` 등) |
+| 음량 창 / 키 설정 / 폰 화면 단추 | `minigames/src/hub/vol.gd`(`Vol`) · `keys.gd`(`UiKeys`) · `pad.gd`(`UiPad`) | `Vol.open` · `Vol.handle` · `Vol.draw` |
+| 배경 음악(파일 있으면 파일, 없으면 합성) | `minigames/src/hub/bgm.gd`(`Bgm`) + `minigames/sound/bgm_*.ogg` | `use` · `mood` · `step` · `prefetch` · 출처는 `sound/CREDITS.md` |
+| 게임 진입점 — 화면 배치 · 입력 · 그리기 | `minigames/src/<게임>/main.gd` | `_ready` · `_process` · `_unhandled_input` · `_draw` · `_click_test_step`(누르기 시험) |
+| 규칙 계산(그리기 모름 — 검사 도구가 그대로 씀) | `src/<게임>/game.gd` · 젤리 `board.gd`(`Board`)+`play.gd`(`Play`) · 스카이 `world.gd`(`SaWorld`) · 강호 `life.gd`(`GhLife`)+`run.gd`+`world.gd` | 대개 `step` |
+| 수치 · 표(손맛 조절은 여기만) | `src/<게임>/data.gd` — `D` · `SaD` · `WrD` · `GhD` · `AcD` · `TgD` · `BgD` · `BbD` | 강호 사건 표는 `gangho/events.gd`(`GhEv`) |
+| 그림(`art/<게임>/*.png` 있으면 얹고, 없으면 코드로) | `src/<게임>/art.gd` · 러너 `runner/icons.gd`(`WrIcons`) · 젤리 텍스처 `jelly/tex.gd`(`Tex`) | 물거품 `bubble/fit.gd` 는 `tools/bubble_art.py` 가 만듦(손대지 말 것) |
+| 효과음(켤 때 합성) / 기록(`user://<게임>.cfg`) | `src/<게임>/snd.gd` / `src/<게임>/save.gd`(스카이 · 러너는 `rec.gd`) | `*Sv.rules_seen` |
+| AI · 봇 | `arcana/ai.gd`(`AcAi`) · `runner/ai.gd`(`WrAi`) · `tiger/game.gd` `bot` · `bubble/game.gd` `bot_input` | 검산 도구와 같은 코드 |
+| 젤리팝 — 스테이지 지도 · 목록 · 도감 · 이펙트 · 순위 전송 | `jelly/stage_gen.gd`(`StageGen`) · `stages.gd`(`MOVES` · `STARS`) · `guide.gd` · `fx.gd` · `net.gd`(받는 쪽 `tools/rank.gs`) · `pal.gd`(`P`) · `g2.gd`(`G2.fill_fan`) | 화면은 `main_layout` → `main_draw` → `main_flow` → `main.gd` 상속 사슬 |
+| 월드 러너 — 턴 · 주사위 · 칸 처리 · 황금열쇠 | `runner/main_turn.gd` · 그리기 `main_draw.gd` · 이펙트 `fx.gd` | 사슬 `main_layout` → `main_turn` → `main_draw` → `main.gd` · 상태창 자리 `card_rect` |
+| 강호일생 화면 | `gangho/main_layout.gd` → `main_draw.gd` → `main.gd` · 그림 도우미 `art.gd` | `_draw_life` · `_draw_plan` · `_draw_rels` · `_draw_end` |
+| 스카이 — 조각 보스 · 뼈대 · 표시 · 기체 고르기 | `sky/boss2.gd`(`SaBoss2`) · `rig.gd` · `hud.gd` · `select.gd`(`SaSel`) | 그림 사슬 `art_pics` → `art_shots`(탄 · 봄) → `art_boss` → `art_land`(배경 · 지형) → `art.gd` |
+| 웹 배포 | `.github/workflows/minigames-web.yml` → `minigames/tools/web_pwa_fix.py` | main 푸시 때 내보내기 · PWA 손질 |
+
+**큰 파일(1000줄 이상) 안의 구역**(`# ====` 줄로 나뉨):
+- `gangho/life.gd`(4천 줄): 태어나기 `born` → 한 해 `step` → 수련 `_train` → 몸 `_natural_death` · `die` → 사건 `_pick_event` · `_fire` · `choose` → 효과 `_fx` · `_do` · `_join` · `_marry` · `_duel` → 묘비 `title` → 관계 · 습관 `_add_rel` · `toggle_habit` · `act` → 배움 · 직업 `start_course` · `_exam` · `set_job` → 재산 · 사업 `house_click` · `biz_click` · `_economy_year` → 직업 단계 `_work_year` → 가세 · 후계 `_inherit_check` → 라이벌 `_rival_year` → 살림 `living_cost` · `_shock_year` → 무협 `_wuxia_year` → 갈림길 `_life_do`
+- `sky/world.gd`: 진행 `step` → 아군 `_step_player` · `_shoot` · `_sh_<기체>` → 서브기체 스킬 `_fire_skill` · `fire_bomb` → 적 `_spawn_wave` · `_step_foes` → 보스 `_spawn_boss` · `_make_parts` · `_boss_act` · `_step_boss` → 탄 · 아이템 → 판정 `_collide` · `_hurt` · `_die`
+- `tiger/game.gd`: 구간 `zone_at` · `progress` → 입력 `jump` · `slide` · `awaken` → 진행 `step` → 길 만들기 `_spawn` · `_pick_chunk` · `_terrain` · `_heaven` · `_tteok` → 부딪힘 `_collide` · `_hurt` → 봇 `bot`
+- `jelly/board.gd`: 새 판 `fill_new` → 맞춤 찾기 `find_runs` · `find_squares` → 터뜨리기 `resolve` · `_damage` · `_blast` → 바꾸기 `swap` · `find_move` → 떨어뜨리기 `fall` → 턴 끝 장치 `belts_step` · `gears_step` · `fire_step` · `monster_turn` 등 → 섞기 `shuffle`
+- `jelly/art.gd`: 얼굴 아틀라스 `bake_faces` → 젤리 몸 `jelly` → 칸 · 장애물 `cell_bg` · `box` · `ice` · `monster` → 장치 `belt` · `gear` · `pipe` · `laser` · `mole` · `jar` 등(전부 static)
+- `runner/icons.gd`: 도형 · 둥근 판 · 글 도우미 → 국기 `flag` → 주사위 `dice` → 건물 `building` · `landmark_art` → 도시 랜드마크 `landmark` → 말 `token` · `_figure` → 특수칸 `special`
+- `arcana/main.gd` · `burger/main.gd` · `tiger/main.gd`: 흐름(`_start` · `_process` · `_open_end`) → 자리(`*_rect` · `*_btn`) → 입력(`_unhandled_input` · `_click` · `_click_play`) → 그리기(`_draw_*`) → 확인용(`_click_test_step`)
+- `bubble/game.gd`: 칸 `solid` → 판 `_load` · `_respawn` → 한 걸음 `step` · `_step_players` · `_step_bubbles` · `_step_enemies` · `_step_boss` · `bot_input`
+- `gangho/main_draw.gd` · `runner/main_draw.gd`: `_draw_*` 함수 모음(강호 처음 · 태어나기 · 일생 · 관계 · 묘비 / 러너 바다 · 칸 · 건물 · 상태창 · 창)
+
+**실행 · 빌드 · 검사**(모두 `minigames/` 안):
+- `run.bat -- <인자>` 창 띄워 실행(`--game=<게임>` · `--hub-test` · `--<접두>-click-test`) · `check.bat [stages|tune]` 젤리팝 판 검사(`tools/check.gd`)
+- `build.bat` 배포 빌드 → `dist/web` + exe · `build-test.bat` 테스트 빌드(전부 열림, 저장 따로) → `dist/web-test` · `serve.bat [test]` 웹 빌드 열기(`tools/serve.ps1`)
+- `tune.bat [처음 끝 프로세스]` 젤리 스테이지 이동 수 · 별 기준 맞추기(`tools/tune.ps1` — 결과를 `stages.gd` 에 합침)
+- 헤드리스 검산 `tools/*_check.gd`(arcana · gangho · burger · tiger · bubble · bgm) · `tools/tg_fuzz.gd` — `godot --headless --path . --script res://tools/<이름>.gd`
+- 그림 넣기 `tools/<게임>_art.py` · `post.gd` · `prep.gd` · `contact.gd` · `lossy_big.gd` · `font_subset.py` / 음악 `tools/bgm_fetch.py` → `bgm_pool.py` → `bgm_pick.py` · `bgm_own.py` → `bgm_make.sh`
+- 읽지 않아도 되는 폴더: `art/`(게임 그림 · 뽑기 지시문 · `art/source` 원본) · `sound/`(배경 음악 ogg) · `font/` · `dist/`(빌드 결과) · `docs/`(기획서 · ADR) · `.godot/`
+
 ## 이 저장소
 
 **미니게임 모음 하나만 있는 저장소입니다**(11-08 정리). 웹(브라우저)에서 도는 Godot 4 앱이고,
